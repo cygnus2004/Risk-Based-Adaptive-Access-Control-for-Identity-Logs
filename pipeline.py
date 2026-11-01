@@ -1,0 +1,42 @@
+from rules import score_rules
+from threat_intel import check_threat_intel
+from anomaly import train_model, score_batch, check_anomaly
+from scoring import calculate_risk_score
+from pdp import calibrate, make_decision
+from parser import load_events
+from filters import is_identity_event
+
+def fit(train_events, challenge_pct=95, deny_pct=99):
+    train_model(train_events)
+    anomaly_scores = score_batch(train_events)
+    risks = []
+    for event, a in zip(train_events, anomaly_scores):
+        rule_score, _ = score_rules(event)
+        threat_score = check_threat_intel(event)
+        risks.append(calculate_risk_score(rule_score, a, threat_score))
+    challenge_t, deny_t = calibrate(risks, challenge_pct, deny_pct)
+    return {"challenge_t": challenge_t, "deny_t": deny_t}
+
+def process_event(event, system, anomaly_score=None):
+    if anomaly_score is None:
+        anomaly_score = check_anomaly(event)
+    rule_score, reasons = score_rules(event)
+    threat_score = check_threat_intel(event)
+    if threat_score > 0:
+        reasons.append("threat_intel")
+    has_evidence = rule_score > 0 or threat_score > 0
+    risk = calculate_risk_score(rule_score, anomaly_score, threat_score)
+    decision = make_decision(risk, has_evidence, system["challenge_t"], system["deny_t"])
+    return {
+        "event_id": event["event_id"],
+        "risk": risk,
+        "decision": decision,
+        "reasons": reasons,
+        "anomaly": round(anomaly_score, 2),
+    }
+
+def load_split(path="demodata.csv", train_fraction=0.70):
+    events = [e for e in load_events(path) if is_identity_event(e)]
+    events.sort(key=lambda e: e["event_time"] or "")
+    split = int(len(events) * train_fraction)
+    return events[:split], events[split:]

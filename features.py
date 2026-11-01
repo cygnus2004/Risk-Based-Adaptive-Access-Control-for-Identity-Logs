@@ -1,0 +1,61 @@
+from collections import Counter
+from datetime import datetime
+import math
+
+USER_TYPE_CODES = {
+    "Root": 0,
+    "IAMUser": 1,
+    "AssumedRole": 2,
+    "AWSService": 3,
+    "AWSAccount": 4,
+}
+def extract_hour(event):
+    timestamp = event["event_time"]
+    if timestamp is None:
+        return 0
+    return datetime.strptime(timestamp, "%Y-%m-%dT%H:%M:%SZ").hour
+
+def get_actor_key(event):
+    return event["user_arn"] or event["access_key_id"] or "unknown"
+
+def build_baseline(events):
+    return{
+        "total": len(events),
+        "actor": Counter(get_actor_key(e) for e in events),
+        "event_name": Counter(e["event_name"] for e in events),
+        "ip": Counter(e["source_ip"] for e in events),
+    }
+
+def event_to_features(event, baseline):
+    total = baseline["total"]
+    actor_freq = baseline["actor"].get(get_actor_key(event), 0) / total
+    name_freq = baseline["event_name"].get(event["event_name"], 0) / total
+    ip_freq = baseline["ip"].get(event["source_ip"], 0) / total
+
+    is_error = 1 if event["error_code"] else 0
+    user_type_code = USER_TYPE_CODES.get(event["user_type"], -1)
+
+    hour = extract_hour(event)
+    hour_sin = math.sin(2 * math.pi * hour / 24)
+    hour_cos = math.cos(2 * math.pi * hour / 24)
+
+    return [hour_sin, hour_cos, actor_freq, name_freq, is_error, user_type_code]
+
+def build_feature_table(events, baseline):
+    return [event_to_features(e, baseline) for e in events]
+
+#----------------------------TEST__BLOCK-----------------------------------
+
+if __name__ == "__main__":
+    from parser import load_events
+
+    events = load_events("demodata.csv")
+    baseline = build_baseline(events)
+
+    for event in events[:5]:
+        print(event["event_name"], "->", event_to_features(event, baseline))
+
+    for event in events:
+        if event["event_name"] == "CreateUser":
+            print("CreateUser ->", event_to_features(event, baseline))
+            break

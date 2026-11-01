@@ -1,0 +1,2 @@
+pip freeze | Select-String -Pattern "^(pandas|numpy|scikit-learn)==" | ForEach-Object { $_.Line } | Out-File -Encoding ascii requirements.txt
+Get-Content requirements.txt
