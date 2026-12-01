@@ -1,5 +1,3 @@
-from parser import load_events
-
 def check_root_login(event):
     if event["event_name"] == "ConsoleLogin" and event["user_type"] == "Root":
         return 40
@@ -68,28 +66,18 @@ def score_rules(event):
     return total, reasons
 
 if __name__ == "__main__":
-    test_event_1 = {"event_name": "CreateUser", "user_type": "IAMUser"}
-    print(check_new_user_created(test_event_1))  
-
-    test_event_2 = {"event_name": "CreateUser", "user_type": "AssumedRole"}
-    print(check_new_user_created(test_event_2))  
-
-    test_event_3 = {"event_name": "ListBuckets", "user_type": "Root"}
-    print(check_new_user_created(test_event_3))  
-
-def check_attach_user_policy(event):
-    if event["event_name"] == "AttachUserPolicy":
-        if event["policy_arn"] and "AdministratorAccess" in event["policy_arn"]:
-            return 30
-        else:
-            return 10
-    else:
-        return 0
-
-if __name__ == "__main__":
     from collections import Counter
     from parser import load_events
     from filters import is_identity_event
+
+    test_event_1 = {"event_name": "CreateUser", "user_type": "IAMUser"}
+    print(check_new_user_created(test_event_1))
+
+    test_event_2 = {"event_name": "CreateUser", "user_type": "AssumedRole"}
+    print(check_new_user_created(test_event_2))
+
+    test_event_3 = {"event_name": "ListBuckets", "user_type": "Root"}
+    print(check_new_user_created(test_event_3))
 
     events = [e for e in load_events("demodata.csv") if is_identity_event(e)]
     for name, func in RULES:

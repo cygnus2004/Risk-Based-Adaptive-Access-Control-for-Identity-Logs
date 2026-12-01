@@ -1,14 +1,5 @@
 import numpy as np
 
-#Challenge_At = 95
-#Deny_at = 24.0
-#
-#"""
-#these 5% (challenge) and 1% (deny) are the 
-#cutoffs that can be reviewed
-#
-#"""
-
 Challenge_percentile = 95
 Deny_percentile = 99
 

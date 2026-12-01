@@ -1,0 +1,7 @@
+.git/
+.venv/
+__pycache__/
+*.pyc
+*.tar
+*.gz
+incident_log.csv

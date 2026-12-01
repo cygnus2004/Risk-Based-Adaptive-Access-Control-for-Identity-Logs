@@ -23,7 +23,7 @@ CASES = {
     "create_access_key":    ("IAMUser",     {"event_name": "CreateAccessKey"}, True),
     "role_policy_change":   ("AssumedRole", {"event_name": "AttachRolePolicy"}, True),
     "blocklisted_ip":       ("IAMUser",     {"event_name": "DescribeInstances", "source_ip": "203.0.113.50"}, True),
-    "stop_logging":         ("IAMUser",     {"event_name": "StopLogging"}, True),   # no rule exists yet
+    "stop_logging":         ("IAMUser",     {"event_name": "StopLogging"}, True),
     "ctrl_login_with_mfa":  ("IAMUser",     {"event_name": "ConsoleLogin", "mfa_used": "Yes", "console_login_result": "Success"}, False),
     "ctrl_list_users":      ("IAMUser",     {"event_name": "ListUsers"}, False),
     "ctrl_describe":        ("AssumedRole", {"event_name": "DescribeInstances"}, False),

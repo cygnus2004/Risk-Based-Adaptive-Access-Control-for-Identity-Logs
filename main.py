@@ -5,13 +5,12 @@ from rules import RULES, score_rules
 from threat_intel import check_threat_intel
 from scoring import calculate_risk_score
 from pdp import calibrate, make_decision
-#from pep import enforce_decision
 from anomaly import train_model, score_batch
 
 TRAIN_FRACTION = 0.70
 
 def score_events(events, anomaly_scores):
-#def score_events() turns a list of events into (event, has_evidence, risk) triples.
+    """Turn events into (event, has_evidence, risk, reasons) tuples."""
     scored = []
     for event, anomaly_score in zip(events, anomaly_scores):
         rule_score, reasons = score_rules(event)
