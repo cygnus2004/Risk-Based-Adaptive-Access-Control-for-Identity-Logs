@@ -26,7 +26,7 @@ def process_event(event, system, anomaly_score=None):
         reasons.append("threat_intel")
     has_evidence = rule_score > 0 or threat_score > 0
     risk = calculate_risk_score(rule_score, anomaly_score, threat_score)
-    decision = make_decision(risk, has_evidence, system["challenge_t"], system["deny_t"])
+    decision = make_decision(risk, has_evidence, system["challenge_t"], system["deny_t"], rule_score=rule_score, threat_score=threat_score)
     return {
         "event_id": event["event_id"],
         "risk": risk,

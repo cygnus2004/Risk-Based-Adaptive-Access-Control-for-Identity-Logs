@@ -10,14 +10,14 @@ from anomaly import train_model, score_batch
 TRAIN_FRACTION = 0.70
 
 def score_events(events, anomaly_scores):
-    """Turn events into (event, has_evidence, risk, reasons) tuples."""
+    """Turn events into (event, has_evidence, risk, reasons, rule_score, threat_score) tuples."""
     scored = []
     for event, anomaly_score in zip(events, anomaly_scores):
         rule_score, reasons = score_rules(event)
         threat_score = check_threat_intel(event)
         has_evidence = rule_score > 0 or threat_score > 0
         risk = calculate_risk_score(rule_score, anomaly_score, threat_score)
-        scored.append((event, has_evidence, risk, reasons))
+        scored.append((event, has_evidence, risk, reasons, rule_score, threat_score))
     return scored
 
 events = [e for e in load_events("demodata.csv") if is_identity_event(e)]
@@ -35,14 +35,17 @@ train_model(train)
 
 train_scored = score_events(train, score_batch(train))
 test_scored = score_events(test, score_batch(test))
-train_risks = [risk for _, _, risk, _ in train_scored]
+train_risks = [risk for _, _, risk, _, _, _ in train_scored]
 
 for c_pct, d_pct in [(90,98),(95,99),(97,99.5)]:
     challenge_t, deny_t = calibrate(train_risks, c_pct, d_pct)
     decisions =Counter()
     per_rule = {name: Counter() for name, _ in RULES}
-    for event, has_evidence, risk, reasons in test_scored:
-        decision = make_decision(risk, has_evidence, challenge_t, deny_t)
+    for event, has_evidence, risk, reasons, rule_score, threat_score in test_scored:
+        decision = make_decision(
+            risk, has_evidence, challenge_t, deny_t,
+            rule_score=rule_score, threat_score=threat_score,
+        )
         decisions[decision] += 1
         for name in reasons:
             per_rule[name][decision] += 1
@@ -56,7 +59,7 @@ import numpy as np
 from features import build_baseline, get_actor_key
 
 base = build_baseline(train)
-test_risks = [r for _, _, r, _ in test_scored]
+test_risks = [r for _, _, r, _, _, _ in test_scored]
 for label, risks in [("train", train_risks), ("test", test_risks)]:
     print(label, [round(float(np.percentile(risks, p)), 2) for p in (50, 90, 95, 99)])
 
