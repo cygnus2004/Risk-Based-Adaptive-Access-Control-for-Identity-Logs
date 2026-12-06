@@ -1,4 +1,3 @@
-@"
 __pycache__/
 *.pyc
 .venv/
@@ -6,4 +5,4 @@ incident_log.csv
 demodata.csv
 *.tar
 *.gz
-"@ | Out-File -Encoding ascii .gitignore
+threat_feed_cache.txt

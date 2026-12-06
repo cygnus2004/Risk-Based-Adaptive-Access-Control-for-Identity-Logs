@@ -5,3 +5,4 @@ __pycache__/
 *.tar
 *.gz
 incident_log.csv
+threat_feed_cache.txt
