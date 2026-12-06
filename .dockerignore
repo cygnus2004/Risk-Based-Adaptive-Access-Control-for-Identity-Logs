@@ -6,3 +6,4 @@ __pycache__/
 *.gz
 incident_log.csv
 threat_feed_cache.txt
+model_state.joblib

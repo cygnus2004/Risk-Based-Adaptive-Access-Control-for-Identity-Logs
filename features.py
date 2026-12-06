@@ -26,6 +26,25 @@ def build_baseline(events):
         "ip": Counter(e["source_ip"] for e in events),
     }
 
+
+def empty_baseline():
+    """Return an empty baseline structure for incremental chunked updates."""
+    return {
+        "total": 0,
+        "actor": Counter(),
+        "event_name": Counter(),
+        "ip": Counter(),
+    }
+
+
+def update_baseline(baseline, events):
+    """Update baseline counts in-place from a chunk of events."""
+    baseline["total"] += len(events)
+    baseline["actor"].update(get_actor_key(e) for e in events)
+    baseline["event_name"].update(e["event_name"] for e in events)
+    baseline["ip"].update(e["source_ip"] for e in events)
+    return baseline
+
 def event_to_features(event, baseline):
     total = baseline["total"]
     actor_freq = baseline["actor"].get(get_actor_key(event), 0) / total

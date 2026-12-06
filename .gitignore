@@ -6,3 +6,4 @@ demodata.csv
 *.tar
 *.gz
 threat_feed_cache.txt
+model_state.joblib
