@@ -13,7 +13,7 @@ batch_scores = score_batch(sample)
 mismatches = 0
 for event, batch_a in zip(sample, batch_scores):
     live = process_event(event, system)                      # scores this one event
-    batch = process_event(event, system, anomaly_score=batch_a)
+    batch = process_event(event, system, anomaly_score=batch_a, update_window=False)
     if live["decision"] != batch["decision"] or live["risk"] != batch["risk"]:
         mismatches += 1
     if live["decision"] != "ALLOW":

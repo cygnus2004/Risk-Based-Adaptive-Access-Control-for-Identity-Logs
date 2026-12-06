@@ -2,11 +2,12 @@ from rules import score_rules
 from threat_intel import check_threat_intel
 from anomaly import train_model, score_batch, check_anomaly
 from scoring import calculate_risk_score
-from pdp import calibrate, make_decision
+from pdp import calibrate, make_decision, RULE_DENY_FLOOR, THREAT_DENY_FLOOR
 from parser import load_events
 from filters import is_identity_event
+from collections import deque
 
-def fit(train_events, challenge_pct=95, deny_pct=99):
+def fit(train_events, challenge_pct=95, deny_pct=99, window_size=5000,recalibrate_every=500):
     train_model(train_events)
     anomaly_scores = score_batch(train_events)
     risks = []
@@ -14,10 +15,19 @@ def fit(train_events, challenge_pct=95, deny_pct=99):
         rule_score, _ = score_rules(event)
         threat_score = check_threat_intel(event)
         risks.append(calculate_risk_score(rule_score, a, threat_score))
+    window = deque(risks[-window_size:], maxlen=window_size)
     challenge_t, deny_t = calibrate(risks, challenge_pct, deny_pct)
-    return {"challenge_t": challenge_t, "deny_t": deny_t}
+    return {
+        "challenge_t": challenge_t, 
+        "deny_t": deny_t, 
+        "challenge_pct":challenge_pct,
+        "deny_pct":deny_pct,
+        "window":window, 
+        "recalibrate_every": recalibrate_every, 
+        "seen": 0,
+        }
 
-def process_event(event, system, anomaly_score=None):
+def process_event(event, system, anomaly_score=None, update_window=True):
     if anomaly_score is None:
         anomaly_score = check_anomaly(event)
     rule_score, reasons = score_rules(event)
@@ -27,6 +37,15 @@ def process_event(event, system, anomaly_score=None):
     has_evidence = rule_score > 0 or threat_score > 0
     risk = calculate_risk_score(rule_score, anomaly_score, threat_score)
     decision = make_decision(risk, has_evidence, system["challenge_t"], system["deny_t"], rule_score=rule_score, threat_score=threat_score)
+
+    if ( update_window and "window" in system and rule_score < RULE_DENY_FLOOR and threat_score < THREAT_DENY_FLOOR):
+        system["window"].append(risk)
+        system["seen"]+=1
+        if system["seen"] % system["recalibrate_every"] == 0:
+            system["challenge_t"], system["deny_t"] = calibrate(
+                system["window"], system["challenge_pct"], system["deny_pct"]
+            )
+    
     return {
         "event_id": event["event_id"],
         "risk": risk,

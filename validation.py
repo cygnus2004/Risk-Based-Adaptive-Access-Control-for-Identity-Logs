@@ -42,9 +42,15 @@ for label, (user_type, changes, is_attack) in CASES.items():
 
 all_events = test + [e for _, _, e in injected]
 scores = score_batch(all_events)
-results = [process_event(e, system, anomaly_score=a) for e, a in zip(all_events, scores)]
-clean_results = results[:len(test)]
-inj_results = results[len(test):]
+
+clean_results = [
+    process_event(e, system, anomaly_score=a, update_window=True)
+    for e,a in zip(test, scores[:len(test)])
+]
+inj_results = [
+    process_event(e, system, anomaly_score=a, update_window=False)
+    for e, a in zip([e for _, _, e in injected], scores[len(test):])
+]
 
 print("\nper case (decisions out of", N_PER_TYPE, ")")
 for label in CASES:
