@@ -28,6 +28,7 @@ CASES = {
     "ctrl_list_users":      ("IAMUser",     {"event_name": "ListUsers"}, False),
     "ctrl_describe":        ("AssumedRole", {"event_name": "DescribeInstances"}, False),
     "update_trail":         ("IAMUser",     {"event_name": "UpdateTrail"}, True),
+    "anomaly_only_unseen":  ("Root",        {"event_name": "PutBucketPolicy", "user_arn": "arn:aws:iam::999999999999:root", "source_ip": "192.0.2.99", "event_time": "2018-04-17T03:15:00Z", "error_code": "AccessDenied",},True,),
 }
 
 injected = []   # (label, is_attack, event)
