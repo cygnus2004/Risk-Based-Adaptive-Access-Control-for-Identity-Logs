@@ -55,7 +55,7 @@ def run_live():
         r = process_event(e, system)
         print(f"{e['event_name']:26} risk {r['risk']:6}  {r['decision']:10} {r['reasons']}")
         if r["decision"] != "ALLOW":
-            enforce_decision(e, r["risk"], r["decision"])
+            enforce_decision(e, r["risk"], r["decision"],  reasons=r["reasons"], rule_score=r["rule_score"], anomaly_score=r["anomaly"], threat_score=r["threat_score"], dominant_signal=r["dominant_signal"],)
         time.sleep(0.4)
 
 def run_scenario():

@@ -2,7 +2,9 @@ import os
 import tempfile
 import unittest
 from anomaly import check_anomaly, load_state, save_state, train_model_from_files
-from features import build_baseline, event_to_features
+from features import build_baseline, event_to_features, extract_hour
+from filters import is_identity_event
+from rules import score_rules
 from scoring import calculate_risk_score
 from threat_intel import check_threat_intel
 
@@ -77,6 +79,19 @@ class TestScoringAndFeatures(unittest.TestCase):
             })
             self.assertGreaterEqual(score, 0.0)
             self.assertLessEqual(score, 100.0)
+
+    def test_malformed_and_missing_fields_edge_cases(self):
+        self.assertEqual(extract_hour({"event_time": None}), 0)
+        self.assertEqual(extract_hour({"event_time": ""}), 0)
+        self.assertEqual(extract_hour({"event_time": "not-a-timestamp"}), 0)
+        self.assertEqual(extract_hour({"event_time": "2026-12-01T14:30:00.123Z"}), 14)
+
+        self.assertEqual(score_rules({}), (0, []))
+        self.assertFalse(is_identity_event({}))
+
+        baseline = build_baseline([{}])
+        feats = event_to_features({}, baseline)
+        self.assertEqual(len(feats), 6)
 
 
 if __name__ == "__main__":

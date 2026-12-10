@@ -1,46 +1,48 @@
 def check_root_login(event):
-    if event["event_name"] == "ConsoleLogin" and event["user_type"] == "Root":
+    if event.get("event_name") == "ConsoleLogin" and event.get("user_type") == "Root":
         return 40
     return 0
 
 def check_no_mfa_login(event):
-    if (event["event_name"] == "ConsoleLogin" and event["mfa_used"]=="No" and event["console_login_result"] == "Success"):
+    if (event.get("event_name") == "ConsoleLogin" and event.get("mfa_used") == "No" and event.get("console_login_result") == "Success"):
         return 25
     return 0
 
 def check_failed_console_login(event):
-    if (event["event_name"] == "ConsoleLogin" and event["console_login_result"] == "Failure"):
+    if (event.get("event_name") == "ConsoleLogin" and event.get("console_login_result") == "Failure"):
         return 20
     return 0
 
 def check_new_user_created(event):
-    if event["event_name"] == "CreateUser":
-        if event["user_type"] == "AssumedRole":
+    if event.get("event_name") == "CreateUser":
+        if event.get("user_type") == "AssumedRole":
             return 35
         return 10
     return 0
 
 def check_attach_user_policy(event):
-    if event["event_name"] == "AttachUserPolicy":
-        if event["policy_arn"] and "AdministratorAccess" in event["policy_arn"]:
+    if event.get("event_name") == "AttachUserPolicy":
+        policy_arn = event.get("policy_arn")
+        if policy_arn and "AdministratorAccess" in policy_arn:
             return 30
         return 10
     return 0
 
 def check_create_access_key(event):
-    if event["event_name"] == "CreateAccessKey":
+    if event.get("event_name") == "CreateAccessKey":
         return 25
     return 0
 
 def check_role_policy_change(event):
-    if event["event_name"] in ("AttachRolePolicy", "CreatePolicyVersion"):
+    if event.get("event_name") in ("AttachRolePolicy", "CreatePolicyVersion"):
         return 20
     return 0
 
 def check_log_tampering(event):
-    if event["event_name"] in ("StopLogging", "DeleteTrail"):
+    event_name = event.get("event_name")
+    if event_name in ("StopLogging", "DeleteTrail"):
         return 40
-    if event["event_name"] == "UpdateTrail":
+    if event_name == "UpdateTrail":
         return 25
     return 0
 

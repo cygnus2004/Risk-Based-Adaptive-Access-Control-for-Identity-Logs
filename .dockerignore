@@ -7,4 +7,5 @@ __pycache__/
 incident_log.csv
 threat_feed_cache.txt
 model_state.joblib
+live_state.joblib
 practical_dataset.csv

@@ -10,20 +10,23 @@ USER_TYPE_CODES = {
     "AWSAccount": 4,
 }
 def extract_hour(event):
-    timestamp = event["event_time"]
-    if timestamp is None:
+    timestamp = event.get("event_time")
+    if not timestamp:
         return 0
-    return datetime.strptime(timestamp, "%Y-%m-%dT%H:%M:%SZ").hour
+    try:
+        return datetime.fromisoformat(str(timestamp).replace("Z", "+00:00")).hour
+    except ValueError:
+        return 0
 
 def get_actor_key(event):
-    return event["user_arn"] or event["access_key_id"] or "unknown"
+    return event.get("user_arn") or event.get("access_key_id") or "unknown"
 
 def build_baseline(events):
-    return{
+    return {
         "total": len(events),
         "actor": Counter(get_actor_key(e) for e in events),
-        "event_name": Counter(e["event_name"] for e in events),
-        "ip": Counter(e["source_ip"] for e in events),
+        "event_name": Counter(e.get("event_name") for e in events),
+        "ip": Counter(e.get("source_ip") for e in events),
     }
 
 
@@ -41,18 +44,18 @@ def update_baseline(baseline, events):
     """Update baseline counts in-place from a chunk of events."""
     baseline["total"] += len(events)
     baseline["actor"].update(get_actor_key(e) for e in events)
-    baseline["event_name"].update(e["event_name"] for e in events)
-    baseline["ip"].update(e["source_ip"] for e in events)
+    baseline["event_name"].update(e.get("event_name") for e in events)
+    baseline["ip"].update(e.get("source_ip") for e in events)
     return baseline
 
 def event_to_features(event, baseline):
-    total = baseline["total"]
+    total = baseline["total"] or 1
     actor_freq = baseline["actor"].get(get_actor_key(event), 0) / total
-    name_freq = baseline["event_name"].get(event["event_name"], 0) / total
-    ip_freq = baseline["ip"].get(event["source_ip"], 0) / total
+    name_freq = baseline["event_name"].get(event.get("event_name"), 0) / total
+    ip_freq = baseline["ip"].get(event.get("source_ip"), 0) / total
 
-    is_error = 1 if event["error_code"] else 0
-    user_type_code = USER_TYPE_CODES.get(event["user_type"], -1)
+    is_error = 1 if event.get("error_code") else 0
+    user_type_code = USER_TYPE_CODES.get(event.get("user_type"), -1)
 
     hour = extract_hour(event)
     hour_sin = math.sin(2 * math.pi * hour / 24)

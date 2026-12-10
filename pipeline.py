@@ -37,6 +37,14 @@ def process_event(event, system, anomaly_score=None, update_window=True):
         reasons.append("threat_intel")
     has_evidence = rule_score > 0 or threat_score > 0
     risk = calculate_risk_score(rule_score, anomaly_score, threat_score, weights=system.get("weights", DEFAULT_WEIGHTS),)
+    weights = system.get("weights", DEFAULT_WEIGHTS)
+    w_rule, w_anom, w_threat = weights
+    contributions = {
+        "rule": w_rule * min(rule_score, 100),
+        "anomaly": w_anom * anomaly_score,
+        "threat_intel": w_threat * threat_score,
+    }
+    dominant_signal = max(contributions, key=contributions.get)
     decision = make_decision(risk, has_evidence, system["challenge_t"], system["deny_t"], rule_score=rule_score, threat_score=threat_score)
 
     if ( update_window and "window" in system and rule_score < RULE_DENY_FLOOR and threat_score < THREAT_DENY_FLOOR):
@@ -53,6 +61,9 @@ def process_event(event, system, anomaly_score=None, update_window=True):
         "decision": decision,
         "reasons": reasons,
         "anomaly": round(anomaly_score, 2),
+        "rule_score": rule_score,
+        "threat_score": threat_score,
+        "dominant_signal": dominant_signal,
     }
 
 def load_split(path="demodata.csv", train_fraction=0.70):

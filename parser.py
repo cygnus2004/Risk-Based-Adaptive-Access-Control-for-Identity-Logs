@@ -55,6 +55,8 @@ def clean_value(value):
         return None
     else:
         return value
+
+ALL_FIELDS = list(COLUMN_MAP.values())
     
 def iter_events(csv_path, chunksize=50000):
     for chunk in pd.read_csv(csv_path, dtype=str, chunksize=chunksize):
@@ -63,7 +65,7 @@ def iter_events(csv_path, chunksize=50000):
             columns={c: COLUMN_MAP[c] for c in columns_present}
         )
         for record in chunk.to_dict(orient="records"):
-            yield {key: clean_value(value) for key, value in record.items()}
+            yield {field: clean_value(record.get(field)) for field in ALL_FIELDS}
 
 def load_events(csv_path):
     return list(iter_events(csv_path))
